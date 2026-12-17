@@ -35,8 +35,7 @@ need from [`config.kdl`](config.kdl) into `~/.config/niri/config.kdl` and run `n
   it first, so the example config starts the session on the second workspace.
 - Hidden windows come back to the workspace you are on, not the one they left. Tiled windows are
   never moved.
-- `hide-niri` has only been tested with one monitor. With several, windows may come back on the
-  monitor that holds the stash.
+- With several monitors, `hide-niri` may bring windows back on the monitor that holds the stash.
 - `foot-dropdown` closes its window to hide it. The shell lives in a tmux session named `dropdown`;
   set `FOOT_DROPDOWN_SESSION` to use another name.
 
