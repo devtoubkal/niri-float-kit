@@ -1,0 +1,21 @@
+// Copy what you need into ~/.config/niri/config.kdl, then check it with: niri validate
+
+// Where hide-niri parks windows. Required by hide-niri only.
+workspace "stash"
+// It becomes the first workspace, so start the session on the next one.
+spawn-at-startup "niri" "msg" "action" "focus-workspace" "2"
+
+window-rule {
+    match app-id="^foot-dropdown$"
+    open-floating true
+    default-column-width { proportion 0.6; }
+    default-window-height { proportion 0.5; }
+    default-floating-position x=0 y=0 relative-to="top"
+}
+
+// Merge these into your existing binds block.
+binds {
+    Mod+F { spawn "~/.local/bin/float-toggle"; }
+    Mod+Shift+H { spawn "~/.local/bin/hide-niri"; }
+    Mod+Grave { spawn "~/.local/bin/foot-dropdown"; }
+}

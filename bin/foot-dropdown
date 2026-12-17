@@ -1,0 +1,11 @@
+#!/bin/sh
+# foot-dropdown — show or hide a terminal. Hiding closes the window only: the shell lives in
+# a tmux session, so the next press finds the same directory and the same running programs.
+
+win=$(niri msg -j windows | jq -r '[.[] | select(.app_id == "foot-dropdown")][0] // empty | "\(.id) \(.is_focused)"')
+if [ -n "$win" ]; then
+	niri msg action close-window --id "${win% *}"
+	[ "${win#* }" = true ] && exit 0
+	# it was open but not focused, maybe on another workspace: open it again here
+fi
+exec foot --app-id foot-dropdown tmux new-session -A -s "${FOOT_DROPDOWN_SESSION:-dropdown}"

@@ -1,0 +1,74 @@
+#!/bin/sh
+# hide-niri — park every visible floating window on the "stash" workspace, then bring
+# back exactly those windows on the next press. Tiled windows are never touched: they are
+# never hidden, so moving them would only be disruption.
+# The id list is kept in $HIDE_NIRI_STATE so a second press restores the same windows and
+# not whatever else happens to sit on the stash workspace.
+
+STATE=${HIDE_NIRI_STATE:-${XDG_RUNTIME_DIR:-/tmp}/hide-niri-ids}
+STASH=stash
+
+sticky() {
+	command -v nsticky >/dev/null 2>&1 && nsticky sticky "$@" >/dev/null 2>&1
+	return 0
+}
+
+ws=$(niri msg -j workspaces)
+wins=$(niri msg -j windows)
+live=$(printf '%s' "$wins" | jq -r '.[] | .id')
+floating=$(printf '%s' "$wins" | jq -r '.[] | select(.is_floating) | .id')
+
+stash_id=$(printf '%s' "$ws" | jq '.[] | select(.name == "'"$STASH"'") | .id')
+if [ -z "$stash_id" ]; then
+	echo "No '$STASH' workspace in the niri config." >&2
+	exit 1
+fi
+cur=$(printf '%s' "$ws" | jq '.[] | select(.is_focused) | .idx')
+if printf '%s' "$ws" | jq -e --argjson s "$stash_id" '.[] | select(.id == $s and .is_focused)' >/dev/null; then
+	echo "You are on the '$STASH' workspace itself: switch to another one first." >&2
+	exit 1
+fi
+
+# Show: only recorded ids that still exist. Ignore anything else on the stash.
+todo=
+for id in $(cat "$STATE" 2>/dev/null); do
+	printf '%s\n' "$live" | grep -qx "$id" && todo="$todo $id"
+done
+
+if [ -n "$todo" ]; then
+	n=0
+	last=
+	for id in $todo; do
+		if niri msg action move-window-to-workspace --window-id "$id" --focus false "$cur" >/dev/null 2>&1; then
+			printf '%s\n' "$floating" | grep -qx "$id" && sticky add "$id"
+			n=$((n + 1))
+			last=$id
+		fi
+	done
+	[ -n "$last" ] && niri msg action focus-window --id "$last" >/dev/null 2>&1
+	rm -f "$STATE"
+	echo "Shown $n floating window(s)."
+	exit 0
+fi
+rm -f "$STATE"
+
+# Hide: every visible floating window, on any workspace.
+visible=$(printf '%s' "$wins" | jq -r --argjson s "$stash_id" '.[] | select(.is_floating and .workspace_id != $s) | .id')
+if [ -z "$visible" ]; then
+	echo "No visible floating windows."
+	exit 0
+fi
+
+n=0
+: >"$STATE"
+# shortcut: a workspace index is resolved on one monitor, so multi-monitor restores need an output too
+for id in $visible; do
+	# unstick first, or the nsticky daemon drags the window back on the next workspace switch
+	sticky remove "$id"
+	if niri msg action move-window-to-workspace --window-id "$id" --focus false "$STASH" >/dev/null 2>&1; then
+		echo "$id" >>"$STATE"
+		n=$((n + 1))
+	fi
+done
+[ "$n" -eq 0 ] && rm -f "$STATE"
+echo "Hidden $n floating window(s)."

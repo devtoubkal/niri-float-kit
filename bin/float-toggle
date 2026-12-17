@@ -1,0 +1,20 @@
+#!/bin/sh
+# float-toggle — toggle floating on the focused window, keeping the sticky list in step.
+# A stickied window follows workspace switches whatever its layout, so a tiled window must
+# not be left in that list. nsticky is optional: without it this is a plain floating toggle.
+
+niri msg action toggle-window-floating || exit 1
+
+id=$(niri msg -j focused-window | jq -r '.id // empty')
+[ -n "$id" ] || exit 0
+
+sticky() {
+	command -v nsticky >/dev/null 2>&1 && nsticky sticky "$@" >/dev/null 2>&1
+	return 0
+}
+
+if niri msg -j windows | jq -e --argjson id "$id" '.[] | select(.id == $id) | .is_floating' >/dev/null; then
+	sticky add "$id"
+else
+	sticky remove "$id"
+fi

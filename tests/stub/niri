@@ -1,0 +1,83 @@
+#!/bin/sh
+# Stands in for the few `niri msg` calls the tools make; state lives in a JSON file.
+set -eu
+
+state=${NIRI_STUB_STATE:?NIRI_STUB_STATE must point at a state file}
+
+apply() {
+	tmp=$state.tmp.$$
+	jq "$@" "$state" >"$tmp" && mv "$tmp" "$state"
+}
+
+[ "${1:-}" = msg ] || {
+	echo "stub niri: only 'msg' is implemented" >&2
+	exit 2
+}
+shift
+
+case "${1:-}" in
+-j)
+	case "${2:-}" in
+	windows) jq -c '.windows' "$state" ;;
+	workspaces) jq -c '.workspaces' "$state" ;;
+	focused-window) jq -c '[.windows[] | select(.is_focused)][0] // {}' "$state" ;;
+	*)
+		echo "stub niri: no -j handler for ${2:-}" >&2
+		exit 2
+		;;
+	esac
+	;;
+action)
+	case "${2:-}" in
+	toggle-window-floating)
+		apply '(.windows[] | select(.is_focused)).is_floating |= not'
+		;;
+	focus-window)
+		shift 2
+		[ "${1:-}" = --id ] || {
+			echo "stub niri: focus-window expects --id" >&2
+			exit 2
+		}
+		apply --argjson id "${2:?}" '(.windows[] | select(.id == $id)).is_focused = true'
+		;;
+	move-window-to-workspace)
+		shift 2
+		id=
+		ws=
+		while [ $# -gt 0 ]; do
+			case $1 in
+			--window-id)
+				id=$2
+				shift 2
+				;;
+			--focus)
+				shift 2
+				;;
+			*)
+				ws=$1
+				shift
+				;;
+			esac
+		done
+		if [ "$ws" -eq "$ws" ] 2>/dev/null; then
+			target=$(jq -r --argjson i "$ws" '.workspaces[] | select(.idx == $i) | .id' "$state")
+		else
+			target=$(jq -r --arg n "$ws" '.workspaces[] | select(.name == $n) | .id' "$state")
+		fi
+		[ -n "$target" ] || {
+			echo "stub niri: no workspace matching '$ws'" >&2
+			exit 2
+		}
+		apply --argjson w "$target" --argjson id "$id" '(.windows[] | select(.id == $id)).workspace_id = $w'
+		;;
+	*)
+		echo "stub niri: no action handler for ${2:-}" >&2
+		exit 2
+		;;
+	esac
+	;;
+*)
+	echo "stub niri: expected -j or action" >&2
+	exit 2
+	;;
+esac

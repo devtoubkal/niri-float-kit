@@ -1,0 +1,13 @@
+#!/bin/sh
+# Stands in for `nsticky sticky add|remove <id>`.
+set -eu
+
+state=${NIRI_STUB_STATE:?NIRI_STUB_STATE must point at a state file}
+
+[ "${1:-}" = sticky ] || exit 2
+tmp=$state.tmp.$$
+case "${2:-}" in
+add) jq --argjson id "${3:?}" '.sticky = ((.sticky + [$id]) | unique)' "$state" >"$tmp" && mv "$tmp" "$state" ;;
+remove) jq --argjson id "${3:?}" '.sticky -= [$id]' "$state" >"$tmp" && mv "$tmp" "$state" ;;
+*) exit 2 ;;
+esac

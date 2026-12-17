@@ -1,0 +1,14 @@
+{
+  "workspaces": [
+    {"id": 1, "idx": 1, "name": "stash", "output": "HEADLESS-1", "is_active": false, "is_focused": false, "active_window_id": null},
+    {"id": 2, "idx": 2, "name": null, "output": "HEADLESS-1", "is_active": false, "is_focused": false, "active_window_id": 12},
+    {"id": 3, "idx": 3, "name": null, "output": "HEADLESS-1", "is_active": true, "is_focused": true, "active_window_id": 11}
+  ],
+  "windows": [
+    {"id": 10, "title": "Documents", "app_id": "org.gnome.Nautilus", "pid": 1001, "workspace_id": 3, "is_focused": false, "is_floating": true, "is_urgent": false},
+    {"id": 11, "title": "notes.md", "app_id": "com.example.MarkdownViewer", "pid": 1002, "workspace_id": 3, "is_focused": true, "is_floating": true, "is_urgent": false},
+    {"id": 12, "title": "Virtual Machine", "app_id": "org.virt-manager.virt-manager", "pid": 1003, "workspace_id": 2, "is_focused": false, "is_floating": true, "is_urgent": false},
+    {"id": 13, "title": "build.log", "app_id": "foot", "pid": 1004, "workspace_id": 3, "is_focused": false, "is_floating": false, "is_urgent": false}
+  ],
+  "sticky": [10, 11]
+}
